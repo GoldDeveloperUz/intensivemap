@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Intensiv Xarita — O'zbekiston</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Noto+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --night:#0a0d18;--navy:#111827;--navy2:#1a2236;--navy3:#243047;--navy4:#2e3d5c;
+  --gold:#c9a84c;--gold2:#e8c96a;--gold3:#f5e0a0;
+  --gold-dim:rgba(201,168,76,.15);--gold-glow:rgba(201,168,76,.35);
+  --ivory:#f8f4eb;--jade:#1a7a55;--jade2:#22a870;--jade-dim:rgba(26,122,85,.18);
+  --ruby:#c0392b;--ruby-dim:rgba(192,57,43,.15);
+  --amber:#d68910;--amber-dim:rgba(214,137,16,.15);
+  --text:#f0ead8;--text2:#b8ad96;--text3:#7a7060;
+  --border:rgba(201,168,76,.2);--border2:rgba(201,168,76,.08);
+  --surface:rgba(26,34,54,.95);--surface2:rgba(36,48,71,.9);
+  --shadow:0 4px 24px rgba(0,0,0,.45);--shadow-lg:0 12px 48px rgba(0,0,0,.65);
+  --shadow-gold:0 4px 24px rgba(201,168,76,.2);
+  --r:10px;--rl:16px;--rxl:22px;--t:.2s cubic-bezier(.4,0,.2,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px}
+body{font-family:'Noto Sans',sans-serif;background:var(--night);color:var(--text);height:100vh;overflow:hidden}
+h1,h2,h3,.serif{font-family:'Playfair Display',serif}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--navy2)}
+::-webkit-scrollbar-thumb{background:var(--gold-dim);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--gold)}
+
+/* Geometric tilework bg */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.025;
+  background-image:repeating-linear-gradient(45deg,var(--gold) 0 1px,transparent 0 28px),
+    repeating-linear-gradient(-45deg,var(--gold) 0 1px,transparent 0 28px),
+    repeating-linear-gradient(0deg,var(--gold) 0 1px,transparent 0 56px),
+    repeating-linear-gradient(90deg,var(--gold) 0 1px,transparent 0 56px);
+}
+
+#app{display:flex;flex-direction:column;height:100vh;overflow:hidden;position:relative;z-index:1}
+
+/* ── TOPBAR ── */
+.topbar{
+  display:flex;align-items:center;gap:12px;padding:0 22px;
+  height:62px;min-height:62px;
+  background:linear-gradient(180deg,var(--night) 0%,rgba(10,13,24,.97) 100%);
+  border-bottom:1px solid var(--border);
+  position:relative;z-index:1000;backdrop-filter:blur(20px);
+}
+.topbar::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--gold) 50%,transparent)}
+.logo{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.logo-gem{
+  width:38px;height:38px;border-radius:10px;
+  background:linear-gradient(135deg,var(--gold),var(--amber));
+  display:flex;align-items:center;justify-content:center;font-size:18px;
+  box-shadow:0 0 18px var(--gold-glow);position:relative;overflow:hidden;
+}
+.logo-gem::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.2),transparent)}
+.logo-text{font-family:'Playfair Display',serif;font-size:1.22rem;font-weight:700;
+  background:linear-gradient(90deg,var(--gold2),var(--gold3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.logo-sub{font-size:.62rem;font-weight:500;color:var(--text3);letter-spacing:.12em;
+  text-transform:uppercase;-webkit-text-fill-color:var(--text3);line-height:1;margin-top:-2px}
+.sw{flex:1;max-width:360px;margin-left:8px;position:relative}
+.sw input{
+  width:100%;padding:9px 14px 9px 40px;background:var(--navy2);
+  border:1px solid var(--border);border-radius:10px;color:var(--text);
+  font-family:'Noto Sans',sans-serif;font-size:.85rem;outline:none;
+  transition:border-color var(--t),box-shadow var(--t),background var(--t);
+}
+.sw input::placeholder{color:var(--text3)}
+.sw input:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-dim);background:var(--navy3)}
+.sw .si{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:15px;pointer-events:none}
+.sp{flex:1}
+.tr{display:flex;align-items:center;gap:8px}
+.lang-t{display:flex;background:var(--navy2);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.lb{padding:5px 13px;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  background:none;border:none;color:var(--text3);cursor:pointer;transition:all var(--t)}
+.lb.on{background:var(--gold);color:var(--night)}
+.lb:hover:not(.on){color:var(--gold)}
+.ib{
+  width:38px;height:38px;display:flex;align-items:center;justify-content:center;
+  background:var(--navy2);border:1px solid var(--border);border-radius:10px;
+  color:var(--text2);font-size:16px;cursor:pointer;transition:all var(--t);position:relative;
+}
+.ib:hover{border-color:var(--gold);color:var(--gold);box-shadow:0 0 12px var(--gold-dim)}
+.btn{
+  display:inline-flex;align-items:center;gap:7px;padding:8px 18px;
+  font-family:'Noto Sans',sans-serif;font-size:.82rem;font-weight:600;
+  border-radius:9px;border:1px solid transparent;cursor:pointer;transition:all var(--t);
+  outline:none;white-space:nowrap;
+}
+.btn:focus-visible{box-shadow:0 0 0 3px var(--gold-dim)}
+.gold{background:linear-gradient(135deg,var(--gold),var(--amber));color:var(--night);
+  box-shadow:0 2px 12px var(--gold-dim)}
+.gold:hover{box-shadow:0 4px 20px var(--gold-glow);transform:translateY(-1px)}
+.ghost{background:transparent;border-color:var(--border);color:var(--text2)}
+.ghost:hover{border-color:var(--gold);color:var(--gold)}
+.jade{background:var(--jade);color:#fff;border-color:var(--jade)}
+.jade:hover{background:var(--jade2)}
+.ruby{background:var(--ruby);color:#fff}
+.ruby:hover{opacity:.85}
+.sm{padding:5px 12px;font-size:.77rem}
+.full{width:100%;justify-content:center}
+.av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--amber));
+  display:flex;align-items:center;justify-content:center;color:var(--night);font-weight:700;font-size:.8rem;
+  border:2px solid var(--gold-dim);cursor:pointer;transition:box-shadow var(--t)}
+.av:hover{box-shadow:0 0 14px var(--gold-glow)}
+
+/* ── MAIN ── */
+.main{display:flex;flex:1;overflow:hidden}
+
+/* ── SIDEBAR ── */
+.sb{
+  width:330px;min-width:330px;
+  background:linear-gradient(180deg,var(--night) 0%,var(--navy) 100%);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden;position:relative;
+}
+.sb::after{content:'';position:absolute;top:0;right:0;width:1px;height:60%;
+  background:linear-gradient(180deg,var(--gold),transparent);pointer-events:none}
+.st{display:flex;padding:10px 10px 0;gap:4px;border-bottom:1px solid var(--border2)}
+.sta{
+  flex:1;padding:9px 4px;background:none;
+  border:1px solid transparent;border-bottom:none;
+  border-radius:9px 9px 0 0;color:var(--text3);
+  font-family:'Noto Sans',sans-serif;font-size:.7rem;font-weight:700;
+  letter-spacing:.05em;text-transform:uppercase;cursor:pointer;
+  transition:all var(--t);position:relative;bottom:-1px;
+}
+.sta.on{background:var(--navy2);border-color:var(--border);border-bottom-color:var(--navy2);color:var(--gold)}
+.sta:hover:not(.on){color:var(--text2)}
+.sb-body{flex:1;overflow-y:auto;padding:13px}
+
+/* Filter */
+.fh{font-size:.64rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);
+  margin:3px 0 7px;display:flex;align-items:center;gap:8px}
+.fh::after{content:'';flex:1;height:1px;background:var(--border2)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px}
+.chip{
+  padding:4px 11px;font-size:.72rem;font-weight:500;
+  border-radius:20px;border:1px solid var(--border);
+  background:var(--navy2);color:var(--text3);cursor:pointer;transition:all var(--t);
+  display:flex;align-items:center;gap:4px;
+}
+.chip.on{background:var(--gold-dim);border-color:var(--gold);color:var(--gold)}
+.chip:hover:not(.on){border-color:var(--gold);color:var(--gold2)}
+.clr-btn{
+  padding:3px 10px;font-size:.7rem;border:1px solid var(--border);border-radius:6px;
+  background:none;color:var(--text3);cursor:pointer;transition:all var(--t);font-family:'Noto Sans',sans-serif;
+}
+.clr-btn:hover{border-color:var(--ruby);color:var(--ruby)}
+.cnt{font-size:.72rem;color:var(--text3);margin:8px 0 6px;display:flex;align-items:center;gap:6px}
+.cnt strong{color:var(--gold);font-size:.88rem}
+
+/* Location card */
+.lc{
+  background:var(--navy2);border:1px solid var(--border2);border-radius:14px;
+  padding:12px;margin-bottom:7px;cursor:pointer;transition:all var(--t);
+  position:relative;overflow:hidden;
+}
+.lc::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:transparent;border-radius:3px 0 0 3px;transition:background var(--t)}
+.lc:hover{border-color:var(--border);box-shadow:var(--shadow-gold);transform:translateX(2px)}
+.lc:hover::before,.lc.sel::before{background:var(--gold)}
+.lc.sel{border-color:var(--gold);background:var(--navy3);box-shadow:0 0 20px var(--gold-dim)}
+.lc-top{display:flex;align-items:flex-start;gap:10px}
+.lci{width:38px;height:38px;min-width:38px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;font-size:18px}
+.lcn{font-size:.88rem;font-weight:600;line-height:1.3;color:var(--text)}
+.lca{font-size:.72rem;color:var(--text3);margin-top:2px}
+.lc-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.tag{padding:2px 8px;font-size:.67rem;font-weight:600;border-radius:5px;letter-spacing:.03em}
+.t1{background:rgba(39,86,176,.25);color:#7eb0ff}
+.t2{background:rgba(26,122,85,.25);color:#5de8a8}
+.t3{background:rgba(214,137,16,.25);color:#ffc04d}
+.t4{background:rgba(192,57,43,.25);color:#ff8a80}
+.t5{background:rgba(101,67,140,.25);color:#d4b0ff}
+.lc-ft{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.stars{color:var(--gold);letter-spacing:-1px;font-size:13px}
+.lc-rt{font-size:.72rem;color:var(--text3);display:flex;align-items:center;gap:5px}
+.lc-dst{font-size:.68rem;color:var(--text3);background:var(--navy3);
+  border:1px solid var(--border2);padding:2px 7px;border-radius:5px}
+
+/* ── MAP ── */
+#mw{flex:1;position:relative}
+#map{width:100%;height:100%}
+.leaflet-tooltip{background:var(--navy)!important;border:1px solid var(--border)!important;
+  color:var(--text)!important;border-radius:8px!important;
+  font-family:'Noto Sans',sans-serif!important;font-size:12px!important;
+  box-shadow:var(--shadow)!important}
+.leaflet-tooltip::before{border-top-color:var(--border)!important}
+.mg{background:linear-gradient(135deg,rgba(17,24,39,.92),rgba(26,34,54,.88));
+  border:1px solid var(--border);border-radius:14px;backdrop-filter:blur(16px);box-shadow:var(--shadow)}
+.fab{
+  display:flex;align-items:center;gap:8px;padding:11px 20px;
+  background:linear-gradient(135deg,var(--gold),var(--amber));border:none;border-radius:12px;
+  font-family:'Noto Sans',sans-serif;font-size:.84rem;font-weight:700;
+  color:var(--night);cursor:pointer;letter-spacing:.02em;
+  box-shadow:0 4px 24px var(--gold-glow),0 1px 0 rgba(255,255,255,.2) inset;
+  transition:all var(--t);
+}
+.fab:hover{box-shadow:0 8px 32px var(--gold-glow);transform:translateY(-2px)}
+
+/* ── DETAIL PANEL ── */
+.dp{
+  position:absolute;left:0;top:0;bottom:0;width:390px;
+  background:linear-gradient(180deg,var(--night) 0%,var(--navy) 100%);
+  border-right:1px solid var(--border);box-shadow:var(--shadow-lg);
+  z-index:600;display:flex;flex-direction:column;overflow:hidden;
+  animation:slideL .25s cubic-bezier(.4,0,.2,1);
+}
+.dp::after{content:'';position:absolute;top:0;right:0;width:1px;height:50%;
+  background:linear-gradient(180deg,var(--gold),transparent);pointer-events:none}
+@keyframes slideL{from{transform:translateX(-100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.dph{padding:16px 16px 13px;border-bottom:1px solid var(--border2);
+  background:linear-gradient(180deg,var(--night),transparent)}
+.dp-back{display:flex;align-items:center;gap:6px;background:none;border:none;
+  color:var(--text3);font-family:'Noto Sans',sans-serif;font-size:.76rem;cursor:pointer;
+  padding:0;margin-bottom:11px;transition:color var(--t)}
+.dp-back:hover{color:var(--gold)}
+.dp-ir{display:flex;align-items:center;gap:13px}
+.dp-ico{width:54px;height:54px;border-radius:13px;display:flex;align-items:center;
+  justify-content:center;font-size:25px;box-shadow:0 2px 12px rgba(0,0,0,.4)}
+.dp-ttl{font-family:'Playfair Display',serif;font-size:1.15rem;font-weight:700;line-height:1.2}
+.dp-adr{font-size:.76rem;color:var(--text3);margin-top:4px}
+.dp-rr{display:flex;align-items:center;gap:7px;margin-top:5px}
+.dpb{flex:1;overflow-y:auto;padding:15px}
+.sec{margin-bottom:20px}
+.stt{font-size:.64rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);
+  margin-bottom:8px;padding-bottom:5px;border-bottom:1px solid var(--border2)}
+.dpdesc{font-size:.84rem;color:var(--text2);line-height:1.7}
+.achips{display:flex;flex-wrap:wrap;gap:6px}
+.ach{display:flex;align-items:center;gap:5px;padding:5px 11px;border-radius:7px;
+  font-size:.76rem;font-weight:600;background:var(--gold-dim);color:var(--gold2);
+  border:1px solid rgba(201,168,76,.25)}
+.ri{padding:11px;background:var(--navy2);border:1px solid var(--border2);
+  border-radius:10px;margin-bottom:7px;transition:border-color var(--t)}
+.ri:hover{border-color:var(--border)}
+.ri-top{display:flex;align-items:center;justify-content:space-between}
+.ri-ar{display:flex;align-items:center;gap:8px}
+.ri-auth{font-size:.8rem;font-weight:600;color:var(--text)}
+.ri-dt{font-size:.68rem;color:var(--text3)}
+.ri-txt{font-size:.78rem;color:var(--text2);line-height:1.6;margin-top:5px}
+.sp-row{display:flex;gap:6px;margin-bottom:8px}
+.sp-s{font-size:22px;cursor:pointer;color:var(--text3);transition:all .1s;user-select:none}
+.sp-s.on,.sp-s:hover{color:var(--gold);transform:scale(1.2)}
+.rin{
+  width:100%;padding:9px 12px;background:var(--navy2);border:1px solid var(--border);
+  border-radius:9px;color:var(--text);font-family:'Noto Sans',sans-serif;font-size:.82rem;
+  outline:none;resize:none;min-height:70px;transition:border-color var(--t),box-shadow var(--t);
+}
+.rin::placeholder{color:var(--text3)}
+.rin:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-dim)}
+
+/* ── MODAL ── */
+.ov{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.75);
+  backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;
+  padding:20px;animation:fi .18s ease}
+@keyframes fi{from{opacity:0}to{opacity:1}}
+.modal{
+  background:linear-gradient(160deg,var(--navy) 0%,var(--navy2) 100%);
+  border:1px solid var(--border);border-radius:var(--rxl);
+  box-shadow:var(--shadow-lg),0 0 60px rgba(201,168,76,.08);
+  width:100%;max-width:450px;max-height:92vh;overflow-y:auto;
+  animation:su .22s cubic-bezier(.4,0,.2,1);position:relative;
+}
+@keyframes su{from{transform:translateY(24px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.mh{padding:20px 22px 16px;border-bottom:1px solid var(--border2);
+  display:flex;align-items:center;justify-content:space-between}
+.mt{font-family:'Playfair Display',serif;font-size:1.18rem;font-weight:700;
+  background:linear-gradient(90deg,var(--gold2),var(--gold3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.mc{width:32px;height:32px;display:flex;align-items:center;justify-content:center;
+  background:var(--navy3);border:1px solid var(--border);border-radius:8px;
+  color:var(--text3);font-size:18px;cursor:pointer;transition:all var(--t)}
+.mc:hover{background:var(--ruby-dim);color:var(--ruby);border-color:var(--ruby)}
+.mb{padding:20px 22px}
+.fg{margin-bottom:15px}
+.fl{display:block;margin-bottom:5px;font-size:.78rem;font-weight:600;
+  color:var(--text2);letter-spacing:.02em}
+.fl .req{color:var(--ruby);margin-left:2px}
+.fi{width:100%;padding:9px 13px;background:var(--navy3);border:1px solid var(--border);
+  border-radius:9px;color:var(--text);font-family:'Noto Sans',sans-serif;font-size:.84rem;
+  outline:none;transition:border-color var(--t),box-shadow var(--t)}
+.fi::placeholder{color:var(--text3)}
+.fi:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-dim)}
+textarea.fi{resize:vertical;min-height:80px}
+select.fi{appearance:none;cursor:pointer}
+.fhnt{margin-top:3px;font-size:.7rem;color:var(--text3)}
+.divt{display:flex;align-items:center;gap:12px;color:var(--text3);font-size:.72rem;margin:13px 0}
+.divt::before,.divt::after{content:'';flex:1;height:1px;background:var(--border2)}
+.al{padding:10px 13px;border-radius:9px;font-size:.8rem;margin-bottom:13px}
+.al-e{background:var(--ruby-dim);color:#ff8a80;border:1px solid rgba(192,57,43,.3)}
+.al-i{background:var(--gold-dim);color:var(--gold2);border:1px solid rgba(201,168,76,.3)}
+.al-s{background:var(--jade-dim);color:var(--jade2);border:1px solid rgba(26,122,85,.3)}
+.cb-g{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cbi{display:flex;align-items:center;gap:7px;padding:8px 10px;
+  border:1px solid var(--border);border-radius:9px;cursor:pointer;
+  font-size:.76rem;font-weight:500;color:var(--text2);transition:all var(--t);user-select:none}
+.cbi.on{background:var(--gold-dim);border-color:var(--gold);color:var(--gold2)}
+.cbi:hover:not(.on){border-color:var(--border);color:var(--text)}
+
+/* ── ADMIN ── */
+.adm{position:fixed;inset:0;z-index:8000;background:var(--night);
+  display:flex;flex-direction:column;overflow:hidden}
+.at{display:flex;align-items:center;gap:16px;padding:0 26px;height:62px;
+  background:var(--night);border-bottom:1px solid var(--border);position:relative}
+.at::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--gold) 40%,transparent)}
+.ab{font-family:'Playfair Display',serif;font-size:1.18rem;
+  background:linear-gradient(90deg,var(--gold2),var(--gold3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.al2{display:flex;flex:1;overflow:hidden}
+.an{width:220px;min-width:220px;background:var(--navy);border-right:1px solid var(--border2);
+  padding:14px 10px;overflow-y:auto;position:relative}
+.an::after{content:'';position:absolute;top:0;right:0;width:1px;height:60%;
+  background:linear-gradient(180deg,var(--gold),transparent);pointer-events:none}
+.ani{
+  display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:9px;
+  font-family:'Noto Sans',sans-serif;font-size:.82rem;font-weight:500;
+  color:var(--text3);cursor:pointer;transition:all var(--t);
+  border:none;background:none;width:100%;text-align:left;
+}
+.ani.on{background:var(--gold-dim);color:var(--gold2);border:1px solid rgba(201,168,76,.2)}
+.ani:hover:not(.on){background:var(--navy2);color:var(--text2)}
+.anb{margin-left:auto;background:var(--ruby);color:#fff;font-size:.65rem;font-weight:700;padding:1px 6px;border-radius:10px}
+.am{flex:1;overflow-y:auto;padding:26px;background:var(--night)}
+.apt{font-family:'Playfair Display',serif;font-size:1.7rem;font-weight:700;
+  color:var(--text);margin-bottom:22px;position:relative;padding-bottom:11px}
+.apt::after{content:'';position:absolute;bottom:0;left:0;width:44px;height:2px;
+  background:linear-gradient(90deg,var(--gold),transparent)}
+.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-bottom:26px}
+.sc{background:linear-gradient(135deg,var(--navy),var(--navy2));border:1px solid var(--border);
+  border-radius:14px;padding:20px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+  transition:all var(--t)}
+.sc:hover{border-color:var(--gold);box-shadow:var(--shadow-gold);transform:translateY(-2px)}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.sico{font-size:26px;margin-bottom:9px}
+.sv{font-family:'Playfair Display',serif;font-size:2.1rem;font-weight:900;
+  background:linear-gradient(90deg,var(--gold2),var(--text));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1}
+.sl{font-size:.75rem;color:var(--text3);margin-top:4px;font-weight:500}
+.tw{background:var(--navy);border:1px solid var(--border2);border-radius:14px;
+  overflow:hidden;box-shadow:var(--shadow);margin-bottom:22px}
+.tb{width:100%;border-collapse:collapse}
+.tb th{text-align:left;padding:10px 13px;font-size:.66rem;font-weight:700;
+  letter-spacing:.1em;text-transform:uppercase;color:var(--gold);background:var(--navy2);
+  border-bottom:1px solid var(--border)}
+.tb td{padding:11px 13px;font-size:.82rem;color:var(--text2);
+  border-bottom:1px solid var(--border2);vertical-align:middle}
+.tb tr:last-child td{border-bottom:none}
+.tb tr:hover td{background:var(--navy2)}
+.ta{display:flex;gap:6px}
+.bs{padding:2px 8px;border-radius:5px;font-size:.67rem;font-weight:700}
+.bs-pend{background:var(--amber-dim);color:var(--amber)}
+.bs-appr{background:var(--jade-dim);color:var(--jade2)}
+.bs-reje{background:var(--ruby-dim);color:var(--ruby)}
+.cbar{margin-bottom:9px}
+.cbl{display:flex;justify-content:space-between;font-size:.78rem;margin-bottom:3px}
+.cbcity{color:var(--text2)}.cbn{color:var(--gold);font-weight:600}
+.cbbg{height:5px;background:var(--navy3);border-radius:3px;overflow:hidden}
+.cbf{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--gold),var(--amber))}
+
+/* Toast */
+#tb{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);
+  z-index:99999;display:flex;flex-direction:column;gap:7px;align-items:center;pointer-events:none}
+.tst{padding:10px 20px;border-radius:10px;font-family:'Noto Sans',sans-serif;font-size:.83rem;
+  font-weight:500;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:8px;
+  animation:ti .24s cubic-bezier(.4,0,.2,1);pointer-events:all;border:1px solid transparent}
+@keyframes ti{from{transform:translateY(14px);opacity:0}to{transform:translateY(0);opacity:1}}
+.tok{background:var(--jade);color:#fff;border-color:var(--jade2)}
+.terr{background:var(--ruby);color:#fff}
+.tinf{background:linear-gradient(135deg,var(--navy),var(--navy2));color:var(--gold2);border-color:var(--border)}
+
+/* User menu */
+.um{position:absolute;top:58px;right:16px;
+  background:linear-gradient(160deg,var(--navy),var(--navy2));
+  border:1px solid var(--border);border-radius:14px;
+  box-shadow:var(--shadow-lg);min-width:200px;z-index:2000;
+  animation:su .15s ease;overflow:hidden}
+.umh{padding:13px 15px;background:var(--navy2);border-bottom:1px solid var(--border2)}
+.umn{font-weight:600;font-size:.88rem;color:var(--text)}
+.ume{font-size:.7rem;color:var(--text3);margin-top:2px}
+.umi{display:flex;align-items:center;gap:9px;padding:10px 15px;font-size:.83rem;
+  color:var(--text2);cursor:pointer;transition:all var(--t);border:none;background:none;
+  width:100%;text-align:left;font-family:'Noto Sans',sans-serif}
+.umi:hover{background:var(--navy2);color:var(--gold)}
+.umi.dng{color:var(--ruby)}
+.umi.dng:hover{background:var(--ruby-dim)}
+
+/* Empty */
+.emp{text-align:center;padding:50px 20px;color:var(--text3)}
+.empi{font-size:42px;margin-bottom:12px;opacity:.55}
+.empt{font-size:.83rem;line-height:1.6}
+
+@media(max-width:768px){
+  .sb{position:absolute;z-index:100}
+  .sw{max-width:180px}
+  .dp{width:100%}
+  .an{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="tb"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* ════════════════════════════════════════
+   INTENSIVE MAP — UZ/RU BILINGUAL
+   Central Asian Luxury Editorial Design
+════════════════════════════════════════ */
+
+// ── I18N ─────────────────────────────────
+const I={
+uz:{app:"Intensiv Xarita",sub:"O'zbekiston",si:"Kirish",reg:"Ro'yxat",
+  srch:"Shahar, joy qidirish…",tl:"📍 Ro'yxat",tn:"🗺️ Yaqin",ta:"➕ Qo'shish",
+  fc:"Kategoriya",ff:"Maxsus imkoniyatlar",cf:"Filterni tozalash",
+  found:"ta joy topildi",eloc:"Eng yaqin joylarni ko'rish uchun geolokatsiya kerak",
+  fm:"📡 Mening joylashuvim",ns:"ta eng yaqin joy",lts:"Yangi joy qo'shish uchun tizimga kiring",
+  maptip:"💡 Xaritani bosib pin qo'ying, so'ng ma'lumot kiriting.",
+  nm:"Nomi",nmph:"mas. Markaziy Dorixona",cat:"Kategoriya",selcat:"Kategoriya tanlang",
+  adr:"Manzil",adrph:"Ko'cha, Shahar",cty:"Shahar",ctyph:"mas. Toshkent",
+  crd:"Koordinatalar",lph:"Kenglik",nph:"Uzunlik",crdhnt:"Yoki xaritani bosing",
+  dsc:"Ta'rif",dscph:"Maxsus imkoniyatlarni tasvirlab bering…",
+  acf:"Maxsus imkoniyatlar",sub:"📤 Ko'rib chiqishga yuborish",
+  fa:"Barcha majburiy maydonlarni to'ldiring",sc:"Koordinatalarni belgilash uchun xaritani bosing",
+  subOk:"Muvaffaqiyatli yuborildi! Admin tasdiqlashini kuting.",
+  abt:"Haqida",afeat:"Maxsus imkoniyatlar",revs:"Sharhlar",
+  norv:"Hali sharhlar yo'q. Birinchi bo'ling!",lr:"Sharh qoldirish",
+  rvph:"Tajribangizni ulashing…",srev:"Sharh yuborish",rvok:"Sharh qabul qilindi!",
+  nostar:"Iltimos, yulduz baholang",notxt:"Iltimos, sharh yozing",
+  lfor:"Sharh uchun",lforL:"tizimga kiring",omaps:"🗺️ Google Maps'da ochish",
+  back:"← Orqaga",addl:"+ Joy qo'shish",pinmap:"Xaritani bosib pin qo'ying",
+  lttl:"Kirish",rttl:"Ro'yxat",eml:"E-pochta",emlph:"siz@email.com",
+  pwd:"Parol",pwdph:"••••••••",dologin:"Kirish",nacc:"Hisob yo'qmi?",creacc:"Ro'yxatdan o'tish",
+  doreg:"Hisob yaratish",hacc:"Hisobingiz bormi?",gosign:"Kirish",
+  fn:"To'liq ism",fnph:"Ismingiz",pwmin:"Parol kamida 6 ta belgi",
+  eex:"Bu e-pochta bilan hisob mavjud",badc:"Noto'g'ri e-pochta yoki parol",
+  blck:"Hisobingiz bloklangan.",fff:"Barcha maydonlarni to'ldiring",
+  wlc:"Xush kelibsiz",accC:"Hisob yaratildi! Xush kelibsiz,",
+  sout:"Tizimdan chiqildi",lfound:"Joylashuv topildi!",lerr:"Joylashuvni aniqlab bo'lmadi",
+  demo:"Demo ma'lumotlar:",
+  aacc:"🛡️ Admin kirishi",aeml:"Admin e-pochta",agrant:"Admin paneliga kirish",
+  abdc:"Noto'g'ri admin ma'lumotlari",atit:"Admin",
+  dash:"Boshqaruv",locs:"Joylar",usrs:"Foydalanuvchilar",
+  tu:"Foydalanuvchilar",al:"Tasdiqlangan",pnd:"Ko'rib chiqishda",tr:"Jami sharhlar",
+  lbcy:"Shahar bo'yicha joylar",preview:"ta joy ko'rib chiqilishini kutmoqda",rnow:"Hozir →",
+  mlocs:"Joylarni boshqarish",pending:"Tasdiq kutmoqda",allL:"Barcha joylar",
+  appr:"✓ Tasdiqlash",rjct:"✕ Rad etish",del:"🗑",
+  delconf:"Bu joyni o'chirishni tasdiqlaysizmi?",
+  lappr:"Joy tasdiqlandi!",lrjct:"Joy rad etildi",ldel:"Joy o'chirildi",
+  musr:"Foydalanuvchilarni boshqarish",joind:"Qo'shilgan",subs:"Yuborilganlar",
+  stat:"Holat",blk:"🚫 Bloklash",ublk:"✓ Blokni olish",
+  actv:"Faol",blkd:"Bloklangan",ublkd:"Blok olib tashlandi",bld:"Bloklandi",
+  mysub:"ta yuborilgan joy",admp:"Admin paneli",cadm:"✕ Yopish",
+  lgnd:"Belgi",geo:"Geolokatsiya qo'llab-quvvatlanmaydi",km:"km",
+  act:"Amallar",n2:"Ism",c2:"Kategoriya"},
+ru:{app:"Интенсив Карта",sub:"Узбекистан",si:"Войти",reg:"Регистрация",
+  srch:"Поиск городов, мест…",tl:"📍 Список",tn:"🗺️ Рядом",ta:"➕ Добавить",
+  fc:"По категории",ff:"Особые возможности",cf:"Сбросить фильтры",
+  found:"мест найдено",eloc:"Включите геолокацию для ближайших мест",
+  fm:"📡 Моё местоположение",ns:"ближайших мест",lts:"Войдите, чтобы добавить место",
+  maptip:"💡 Нажмите на карту, чтобы поставить метку, затем заполните данные.",
+  nm:"Название",nmph:"напр. Центральная Аптека",cat:"Категория",selcat:"Выберите категорию",
+  adr:"Адрес",adrph:"Улица, Город",cty:"Город",ctyph:"напр. Ташкент",
+  crd:"Координаты",lph:"Широта",nph:"Долгота",crdhnt:"Или нажмите на карту",
+  dsc:"Описание",dscph:"Опишите особые возможности…",
+  acf:"Особые возможности",sub:"📤 Отправить на проверку",
+  fa:"Заполните все обязательные поля",sc:"Нажмите на карту для координат",
+  subOk:"Место отправлено! Ожидайте подтверждения.",
+  abt:"О месте",afeat:"Особые возможности",revs:"Отзывы",
+  norv:"Отзывов пока нет. Будьте первым!",lr:"Оставить отзыв",
+  rvph:"Поделитесь своим опытом…",srev:"Отправить отзыв",rvok:"Отзыв принят!",
+  nostar:"Пожалуйста, выберите оценку",notxt:"Пожалуйста, напишите отзыв",
+  lfor:"Чтобы оставить отзыв,",lforL:"войдите в систему",omaps:"🗺️ Открыть в Google Maps",
+  back:"← Назад",addl:"+ Добавить место",pinmap:"Нажмите на карту для метки",
+  lttl:"Вход",rttl:"Регистрация",eml:"E-mail",emlph:"вы@email.com",
+  pwd:"Пароль",pwdph:"••••••••",dologin:"Войти",nacc:"Нет аккаунта?",creacc:"Создать аккаунт",
+  doreg:"Создать аккаунт",hacc:"Уже есть аккаунт?",gosign:"Войти",
+  fn:"Полное имя",fnph:"Ваше имя",pwmin:"Пароль минимум 6 символов",
+  eex:"Аккаунт с таким e-mail уже существует",badc:"Неверный e-mail или пароль",
+  blck:"Ваш аккаунт заблокирован.",fff:"Заполните все поля",
+  wlc:"Добро пожаловать",accC:"Аккаунт создан! Добро пожаловать,",
+  sout:"Вы вышли из системы",lfound:"Местоположение найдено!",lerr:"Не удалось определить местоположение",
+  demo:"Демо данные:",
+  aacc:"🛡️ Доступ администратора",aeml:"E-mail администратора",agrant:"Войти в панель",
+  abdc:"Неверные данные администратора",atit:"Администратор",
+  dash:"Панель управления",locs:"Места",usrs:"Пользователи",
+  tu:"Пользователи",al:"Одобренные",pnd:"На проверке",tr:"Всего отзывов",
+  lbcy:"Места по городам",preview:"мест ожидают проверки",rnow:"Проверить →",
+  mlocs:"Управление местами",pending:"Ожидают одобрения",allL:"Все места",
+  appr:"✓ Одобрить",rjct:"✕ Отклонить",del:"🗑",
+  delconf:"Вы уверены, что хотите удалить это место?",
+  lappr:"Место одобрено!",lrjct:"Место отклонено",ldel:"Место удалено",
+  musr:"Управление пользователями",joind:"Дата вступления",subs:"Отправлений",
+  stat:"Статус",blk:"🚫 Заблокировать",ublk:"✓ Разблокировать",
+  actv:"Активен",blkd:"Заблокирован",ublkd:"Разблокирован",bld:"Заблокирован",
+  mysub:"отправленных мест",admp:"Панель администратора",cadm:"✕ Закрыть",
+  lgnd:"Легенда",geo:"Геолокация не поддерживается",km:"км",
+  act:"Действия",n2:"Имя",c2:"Категория"}
+};
+let L_=localStorage.getItem('im_l')||'uz';
+const t=k=>(I[L_][k]||I.uz[k]||k);
+
+// ── CATEGORIES / FEATURES ─────────────────────────
+const CATS={
+  hospital: {uz:"Shifoxona",ru:"Больница",e:"🏥",c:"#e53935",bg:"rgba(229,57,53,.25)"},
+  shopping: {uz:"Savdo markazi",ru:"Торговый центр",e:"🛍️",c:"#8e24aa",bg:"rgba(142,36,170,.25)"},
+  library:  {uz:"Kutubxona",ru:"Библиотека",e:"📚",c:"#0288d1",bg:"rgba(2,136,209,.25)"},
+  culture:  {uz:"Madaniyat",ru:"Культура",e:"🎭",c:"#f57c00",bg:"rgba(245,124,0,.25)"},
+  tourism:  {uz:"Turizm",ru:"Туризм",e:"🏛️",c:"#2e7d32",bg:"rgba(46,125,50,.25)"},
+  transport:{uz:"Transport",ru:"Транспорт",e:"✈️",c:"#1565c0",bg:"rgba(21,101,192,.25)"},
+  hotel:    {uz:"Mehmonxona",ru:"Гостиница",e:"🏨",c:"#ad1457",bg:"rgba(173,20,87,.25)"},
+  park:     {uz:"Park",ru:"Парк",e:"🌳",c:"#388e3c",bg:"rgba(56,142,60,.25)"},
+  education:{uz:"Ta'lim",ru:"Образование",e:"🎓",c:"#6a1b9a",bg:"rgba(106,27,154,.25)"},
+  restaurant:{uz:"Restoran",ru:"Ресторан",e:"🍽️",c:"#e65100",bg:"rgba(230,81,0,.25)"},
+  pharmacy: {uz:"Dorixona",ru:"Аптека",e:"💊",c:"#c62828",bg:"rgba(198,40,40,.25)"},
+  other:    {uz:"Boshqa",ru:"Другое",e:"📍",c:"#546e7a",bg:"rgba(84,110,122,.25)"},
+};
+const FEATS={
+  wheelchair:{uz:"Nogironlar aravasi",ru:"Коляска",e:"♿"},
+  ramp:      {uz:"Pandus",ru:"Пандус",e:"⛰️"},
+  elevator:  {uz:"Lift",ru:"Лифт",e:"🛗"},
+  parking:   {uz:"Maxsus to'xtash",ru:"Спец. парковка",e:"🅿️"},
+  restroom:  {uz:"Maxsus hojatxona",ru:"Доступный туалет",e:"🚻"},
+  braille:   {uz:"Brayl belgilari",ru:"Шрифт Брайля",e:"⬛"},
+  audio:     {uz:"Audio yo'riqnoma",ru:"Аудиогид",e:"🔊"},
+  staff:     {uz:"Maxsus xodimlar",ru:"Персонал",e:"👤"},
+};
+const cl=k=>CATS[k]?.[L_]||CATS[k]?.uz||k;
+const fl=k=>FEATS[k]?.[L_]||FEATS[k]?.uz||k;
+
+// ── DB ────────────────────────────────────────────
+const DB={
+  init(){if(!localStorage.getItem('imv3')){this.seed();localStorage.setItem('imv3','1')}},
+  seed(){
+    const U=[
+      {id:'u_adm',name:'Admin',email:'admin@intensivemap.uz',password:'admin123',role:'admin',blocked:false,createdAt:'2024-01-01',avatar:'A'},
+      {id:'u_dem',name:'Demo User',email:'demo@mail.com',password:'demo123',role:'user',blocked:false,createdAt:'2024-03-01',avatar:'D'},
+    ];
+    const LO=[
+      {id:'l1',name:"O'zbekiston Milliy Kutubxonasi",lat:41.2995,lng:69.2401,address:"5 Mustaqillik shoh ko'chasi, Toshkent",category:'library',description:"Nogironlar aravasi uchun to'liq qulay. Lift, pandus va ko'zi ojizlar uchun taktil yo'llar mavjud.",features:['wheelchair','elevator','ramp','parking','restroom'],status:'approved',submittedBy:'u_dem',createdAt:'2024-03-10',rating:4.5,reviewCount:8,city:'Toshkent'},
+      {id:'l2',name:'Tashkent City Mall',lat:41.3085,lng:69.2798,address:"1 Amir Temur shoh ko'chasi, Toshkent",category:'shopping',description:"Barcha qavatlarda lift, pandus va maxsus hojatxonalar mavjud.",features:['wheelchair','ramp','elevator','parking','restroom'],status:'approved',submittedBy:'u_dem',createdAt:'2024-03-12',rating:4.2,reviewCount:14,city:'Toshkent'},
+      {id:'l3',name:'Respublika Klinik Kasalxonasi',lat:41.3412,lng:69.2907,address:"2 Farobiy ko'chasi, Toshkent",category:'hospital',description:"Maxsus to'xtash joylari, nogironlar aravasi ijarasi va panduslar mavjud.",features:['wheelchair','ramp','elevator','parking','restroom'],status:'approved',submittedBy:'u_dem',createdAt:'2024-02-20',rating:3.8,reviewCount:22,city:'Toshkent'},
+      {id:'l4',name:'Alisher Navoiy nomidagi Opera teatri',lat:41.2978,lng:69.2736,address:"28 Amir Temur ko'chasi, Toshkent",category:'culture',description:"G'arbiy kirishda maxsus pandus va nogironlar uchun ajratilgan joy mavjud.",features:['wheelchair','ramp','restroom'],status:'approved',submittedBy:'u_adm',createdAt:'2024-01-15',rating:4.7,reviewCount:5,city:'Toshkent'},
+      {id:'l5',name:'Registon Maydoni',lat:39.6542,lng:66.9758,address:'Registon, Samarqand',category:'tourism',description:"YuNESKO Jahon merosi. Nogironlar aravasi uchun qulay tekis yo'llar va xodimlar yordam beradi.",features:['wheelchair','ramp','staff'],status:'approved',submittedBy:'u_dem',createdAt:'2024-02-01',rating:4.9,reviewCount:31,city:'Samarqand'},
+      {id:'l6',name:"Samarqand Xalqaro Aeroporti",lat:39.7005,lng:66.9838,address:'Aeroport, Samarqand',category:'transport',description:"To'liq qulay aeroport. Maxsus hojatxona va ustuvor o'tirish mavjud.",features:['wheelchair','ramp','elevator','parking','restroom'],status:'approved',submittedBy:'u_adm',createdAt:'2024-01-20',rating:4.1,reviewCount:9,city:'Samarqand'},
+      {id:'l7',name:"Buxoro Ark qal'asi",lat:39.7800,lng:64.4100,address:'Registon, Buxoro',category:'tourism',description:"Qadimiy qal'a. 2023 yilda asosiy darvozaga pandus qo'shilgan.",features:['ramp'],status:'approved',submittedBy:'u_dem',createdAt:'2024-02-10',rating:3.5,reviewCount:7,city:'Buxoro'},
+      {id:'l8',name:'Hilton Tashkent City',lat:41.2981,lng:69.2756,address:"1 Islom Karimov ko'chasi, Toshkent",category:'hotel',description:"Besh yulduzli mehmonxona. Buyurtma asosida maxsus xonalar mavjud.",features:['wheelchair','ramp','elevator','parking','restroom'],status:'approved',submittedBy:'u_adm',createdAt:'2024-01-05',rating:4.8,reviewCount:12,city:'Toshkent'},
+      {id:'l9',name:"Farg'ona Markaziy Parki",lat:40.3834,lng:71.7900,address:"Park ko'chasi, Farg'ona",category:'park',description:"Barcha kirishlarda pandus va maxsus hojatxona mavjud.",features:['wheelchair','ramp','restroom'],status:'approved',submittedBy:'u_dem',createdAt:'2024-03-01',rating:4.0,reviewCount:4,city:"Farg'ona"},
+      {id:'l10',name:'Namangan Davlat Universiteti',lat:41.0000,lng:71.6700,address:"Universitet ko'chasi, Namangan",category:'education',description:"Asosiy binoda lift, pandus va maxsus auditoriyalar mavjud.",features:['wheelchair','ramp','elevator','restroom'],status:'pending',submittedBy:'u_dem',createdAt:'2024-03-15',rating:0,reviewCount:0,city:'Namangan'},
+    ];
+    const RV=[
+      {id:'r1',locationId:'l1',userId:'u_dem',author:'Demo User',text:"Juda qulay. Lift a'lo ishlaydi.",rating:5,createdAt:'2024-03-11'},
+      {id:'r2',locationId:'l2',userId:'u_adm',author:'Admin',text:"Ajoyib savdo markazi.",rating:4,createdAt:'2024-03-13'},
+      {id:'r3',locationId:'l5',userId:'u_dem',author:'Demo User',text:"Go'zal joy va hayratlanarli darajada qulay.",rating:5,createdAt:'2024-02-20'},
+    ];
+    localStorage.setItem('im_U',JSON.stringify(U));
+    localStorage.setItem('im_L',JSON.stringify(LO));
+    localStorage.setItem('im_R',JSON.stringify(RV));
+  },
+  U(){return JSON.parse(localStorage.getItem('im_U')||'[]')},
+  sU(u){localStorage.setItem('im_U',JSON.stringify(u))},
+  L(){return JSON.parse(localStorage.getItem('im_L')||'[]')},
+  sL(l){localStorage.setItem('im_L',JSON.stringify(l))},
+  R(){return JSON.parse(localStorage.getItem('im_R')||'[]')},
+  sR(r){localStorage.setItem('im_R',JSON.stringify(r))},
+  login(e,p){
+    const u=this.U().find(x=>x.email===e&&x.password===p);
+    if(!u)return null;if(u.blocked)return{error:'blocked'};
+    localStorage.setItem('im_cu',JSON.stringify(u));return u;
+  },
+  logout(){localStorage.removeItem('im_cu')},
+  cu(){const u=localStorage.getItem('im_cu');return u?JSON.parse(u):null},
+  reg(nm,em,pw){
+    const U=this.U();if(U.find(x=>x.email===em))return{error:'exists'};
+    const u={id:'u_'+Date.now(),name:nm,email:em,password:pw,role:'user',blocked:false,
+      createdAt:new Date().toISOString().split('T')[0],avatar:nm.charAt(0).toUpperCase()};
+    U.push(u);this.sU(U);return u;
+  }
+};
+
+// ── STATE ─────────────────────────────────────────
+const S={
+  user:null,tab:'locations',filters:[],query:'',
+  sel:null,detail:false,modal:null,
+  admin:false,atab:'dashboard',
+  um:false,map:null,markers:{},
+  uloc:null,pLoc:null,pMark:null,star:0
+};
+
+// ── TOAST ─────────────────────────────────────────
+function toast(msg,tp='inf',ms=3000){
+  const el=document.createElement('div');
+  el.className=`tst t${tp}`;
+  el.innerHTML=`<span>${tp==='ok'?'✓':tp==='err'?'✕':'◆'}</span>${msg}`;
+  const b=document.getElementById('tb');
+  if(b){b.appendChild(el);setTimeout(()=>{el.style.opacity='0';el.style.transform='translateY(12px)';el.style.transition='.28s';setTimeout(()=>el.remove(),320)},ms)}
+}
+
+// ── MAP ───────────────────────────────────────────
+function initMap(){
+  const map=L.map('map',{center:[41.2,63.5],zoom:6,zoomControl:false});
+  L.control.zoom({position:'bottomleft'}).addTo(map);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+    {attribution:'© OpenStreetMap © CARTO',maxZoom:19}).addTo(map);
+  S.map=map;
+  plotMarkers();
+  map.on('click',e=>{
+    if(!S.pLoc)return;
+    S.pLoc.lat=e.latlng.lat;S.pLoc.lng=e.latlng.lng;
+    if(S.pMark)map.removeLayer(S.pMark);
+    S.pMark=L.marker([e.latlng.lat,e.latlng.lng],{icon:mkIco('other',1)})
+      .addTo(map).bindPopup('📍').openPopup();
+    const la=document.getElementById('f-lat'),lo=document.getElementById('f-lng');
+    if(la)la.value=e.latlng.lat.toFixed(5);
+    if(lo)lo.value=e.latlng.lng.toFixed(5);
+  });
+}
+
+function mkIco(cat,pend=0){
+  const c=CATS[cat]||CATS.other,sz=pend?36:32;
+  return L.divIcon({
+    html:`<div style="width:${sz}px;height:${sz}px;background:${pend?'#c9a84c':c.c};
+      border-radius:50% 50% 50% 0;transform:rotate(-45deg);
+      display:flex;align-items:center;justify-content:center;
+      box-shadow:0 3px 10px rgba(0,0,0,.5),0 0 0 2px rgba(255,255,255,.15);
+      border:2px solid rgba(255,255,255,.3);">
+      <span style="transform:rotate(45deg);font-size:${pend?16:14}px;">${c.e}</span>
+    </div>`,
+    className:'',iconSize:[sz,sz],iconAnchor:[sz/2,sz],popupAnchor:[0,-sz]
+  });
+}
+
+function plotMarkers(){
+  if(!S.map)return;
+  Object.values(S.markers).forEach(m=>S.map.removeLayer(m));S.markers={};
+  filtLocs(DB.L().filter(l=>l.status==='approved')).forEach(loc=>{
+    const m=L.marker([loc.lat,loc.lng],{icon:mkIco(loc.category)});
+    m.bindTooltip(`<strong>${loc.name}</strong><br><small>${cl(loc.category)}</small>`,
+      {direction:'top',offset:[0,-30]});
+    m.on('click',()=>selLoc(loc.id));
+    m.addTo(S.map);S.markers[loc.id]=m;
+  });
+}
+
+function filtLocs(locs){
+  let r=locs;
+  if(S.query){const q=S.query.toLowerCase();
+    r=r.filter(l=>l.name.toLowerCase().includes(q)||l.address.toLowerCase().includes(q)||l.city.toLowerCase().includes(q))}
+  if(S.filters.length)r=r.filter(l=>S.filters.some(f=>CATS[f]?l.category===f:l.features.includes(f)));
+  return r;
+}
+
+function selLoc(id){
+  S.sel=id;S.detail=true;
+  const loc=DB.L().find(l=>l.id===id);
+  if(loc&&S.map)S.map.setView([loc.lat,loc.lng],14,{animate:true});
+  renderSB();renderDP();
+}
+
+function geoCalc(lat,lng){
+  if(!S.uloc)return null;
+  const R=6371,dL=(lat-S.uloc.lat)*Math.PI/180,dN=(lng-S.uloc.lng)*Math.PI/180,
+    a=Math.sin(dL/2)**2+Math.cos(S.uloc.lat*Math.PI/180)*Math.cos(lat*Math.PI/180)*Math.sin(dN/2)**2;
+  return(R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a))).toFixed(1);
+}
+
+function geoLocate(){
+  if(!navigator.geolocation){toast(t('geo'),'err');return}
+  navigator.geolocation.getCurrentPosition(p=>{
+    S.uloc={lat:p.coords.latitude,lng:p.coords.longitude};
+    if(S.map){
+      if(S.uMk)S.map.removeLayer(S.uMk);
+      const ico=L.divIcon({html:`<div style="width:16px;height:16px;background:#c9a84c;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 4px rgba(201,168,76,.35)"></div>`,className:'',iconSize:[16,16],iconAnchor:[8,8]});
+      S.uMk=L.marker([S.uloc.lat,S.uloc.lng],{icon:ico}).bindPopup('📍').addTo(S.map);
+      S.map.setView([S.uloc.lat,S.uloc.lng],12,{animate:true});
+      toast(t('lfound'),'ok');
+      if(S.tab==='nearby')renderSB();
+    }
+  },()=>toast(t('lerr'),'err'));
+}
+
+// ── RENDER ────────────────────────────────────────
+function renderApp(){
+  const a=document.getElementById('app');
+  a.innerHTML=`
+    ${renderTopbar()}
+    <div class="main">
+      <div class="sb" id="sb">${renderSBContent()}</div>
+      <div id="mw">
+        <div id="map"></div>
+        ${renderMapOvrl()}
+        <div id="dp-slot"></div>
+      </div>
+    </div>
+    ${S.admin?renderAdmin():''}
+  `;
+  if(!S.map)setTimeout(initMap,30);
+  else setTimeout(()=>{S.map.invalidateSize();plotMarkers()},30);
+  if(S.detail)setTimeout(renderDP,50);
+  bindAll();
+}
+
+function renderTopbar(){
+  const u=S.user,pd=DB.L().filter(l=>l.status==='pending').length;
+  return`<div class="topbar">
+    <div class="logo">
+      <div class="logo-gem">♿</div>
+      <div>
+        <div class="logo-text">${t('app')}</div>
+        <div class="logo-sub">${t('sub')}</div>
+      </div>
+    </div>
+    <div class="sw">
+      <input id="qi" type="text" placeholder="${t('srch')}" value="${S.query}" autocomplete="off" aria-label="${t('srch')}"/>
+      <span class="si">🔍</span>
+    </div>
+    <div class="sp"></div>
+    <div class="tr">
+      <div class="lang-t">
+        <button class="lb ${L_==='uz'?'on':''}" data-lng="uz">UZ</button>
+        <button class="lb ${L_==='ru'?'on':''}" data-lng="ru">RU</button>
+      </div>
+      <button class="ib" id="bgeo" title="${t('fm')}" aria-label="${t('fm')}">📍</button>
+      ${u?`
+        ${u.role==='admin'?`<button class="btn ghost sm" id="badm">🛡️ Admin${pd>0?` <span style="background:var(--ruby);color:#fff;padding:1px 5px;border-radius:8px;font-size:.67rem;">${pd}</span>`:''}</button>`:''}
+        <div class="av" id="bum">${u.avatar}</div>
+      `:`
+        <button class="btn ghost sm" id="bsi">${t('si')}</button>
+        <button class="btn gold sm" id="breg">${t('reg')}</button>
+      `}
+    </div>
+  </div>`;
+}
+
+function renderSB(){const sb=document.getElementById('sb');if(sb){sb.innerHTML=renderSBContent();bindSB()}}
+function renderSBContent(){
+  return`<div class="st">
+    <button class="sta ${S.tab==='locations'?'on':''}" data-tab="locations">${t('tl')}</button>
+    <button class="sta ${S.tab==='nearby'?'on':''}" data-tab="nearby">${t('tn')}</button>
+    <button class="sta ${S.tab==='submit'?'on':''}" data-tab="submit">${t('ta')}</button>
+  </div>
+  <div class="sb-body">${renderTab()}</div>`;
+}
+
+function renderTab(){
+  if(S.tab==='locations')return renderLocsTab();
+  if(S.tab==='nearby')return renderNearby();
+  if(S.tab==='submit')return renderSubmit();
+  return'';
+}
+
+function renderLocsTab(){
+  const cc=Object.entries(CATS).map(([k,v])=>`<div class="chip ${S.filters.includes(k)?'on':''}" data-fi="${k}">${v.e} ${v[L_]||v.uz}</div>`).join('');
+  const fc=Object.entries(FEATS).map(([k,v])=>`<div class="chip ${S.filters.includes(k)?'on':''}" data-fi="${k}">${v.e} ${fl(k)}</div>`).join('');
+  const locs=filtLocs(DB.L().filter(l=>l.status==='approved'));
+  return`
+    <div class="fh">${t('fc')}</div><div class="chips">${cc}</div>
+    <div class="fh">${t('ff')}</div><div class="chips">${fc}</div>
+    ${S.filters.length?`<button class="clr-btn" id="bclr">${t('cf')}</button>`:'' }
+    <div class="cnt" style="margin-top:9px"><strong>${locs.length}</strong> ${t('found')}</div>
+    ${locs.length?locs.map(l=>lcCard(l)).join(''):`<div class="emp"><div class="empi">🔍</div><div class="empt">${t('found')}</div></div>`}`;
+}
+
+function renderNearby(){
+  if(!S.uloc)return`<div class="emp" style="padding-top:60px">
+    <div class="empi">🛰️</div>
+    <div class="empt" style="margin-bottom:18px">${t('eloc')}</div>
+    <button class="btn gold full" id="bgeo2">${t('fm')}</button>
+  </div>`;
+  const locs=DB.L().filter(l=>l.status==='approved')
+    .map(l=>({...l,d:parseFloat(geoCalc(l.lat,l.lng))}))
+    .filter(l=>!isNaN(l.d)).sort((a,b)=>a.d-b.d).slice(0,15);
+  return`<div class="cnt"><strong>${locs.length}</strong> ${t('ns')}</div>
+    ${locs.map(l=>lcCard(l,1)).join('')}`;
+}
+
+function renderSubmit(){
+  if(!S.user)return`<div class="emp" style="padding-top:60px">
+    <div class="empi">🔒</div>
+    <div class="empt" style="margin-bottom:18px">${t('lts')}</div>
+    <button class="btn gold full" id="bsi2">${t('si')}</button>
+    <div class="divt">${L_==='ru'?'или':'yoki'}</div>
+    <button class="btn ghost full" id="breg2">${t('reg')}</button>
+  </div>`;
+  const p=S.pLoc||{};
+  return`<div class="al al-i">${t('maptip')}</div>
+    <div class="fg"><label class="fl">${t('nm')} <span class="req">*</span></label>
+      <input class="fi" id="f-name" placeholder="${t('nmph')}" value="${p.name||''}"/></div>
+    <div class="fg"><label class="fl">${t('cat')} <span class="req">*</span></label>
+      <select class="fi" id="f-cat">
+        <option value="">${t('selcat')}</option>
+        ${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${p.category===k?'selected':''}>${v.e} ${v[L_]||v.uz}</option>`).join('')}
+      </select></div>
+    <div class="fg"><label class="fl">${t('adr')} <span class="req">*</span></label>
+      <input class="fi" id="f-adr" placeholder="${t('adrph')}" value="${p.address||''}"/></div>
+    <div class="fg"><label class="fl">${t('cty')} <span class="req">*</span></label>
+      <input class="fi" id="f-cty" placeholder="${t('ctyph')}" value="${p.city||''}"/></div>
+    <div class="fg"><label class="fl">${t('crd')}</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
+        <input class="fi" id="f-lat" placeholder="${t('lph')}" value="${p.lat||''}"/>
+        <input class="fi" id="f-lng" placeholder="${t('nph')}" value="${p.lng||''}"/>
+      </div><div class="fhnt">${t('crdhnt')}</div></div>
+    <div class="fg"><label class="fl">${t('dsc')} <span class="req">*</span></label>
+      <textarea class="fi" id="f-dsc" placeholder="${t('dscph')}">${p.description||''}</textarea></div>
+    <div class="fg"><label class="fl">${t('acf')}</label>
+      <div class="cb-g" id="cbg">
+        ${Object.entries(FEATS).map(([k,v])=>`<div class="cbi ${(p.features||[]).includes(k)?'on':''}" data-feat="${k}">${v.e} ${fl(k)}</div>`).join('')}
+      </div></div>
+    <button class="btn gold full" id="bsub">${t('sub')}</button>`;
+}
+
+function lcCard(loc,near=0){
+  const c=CATS[loc.category]||CATS.other;
+  const st=loc.rating?'★'.repeat(Math.round(loc.rating))+'☆'.repeat(5-Math.round(loc.rating)):'';
+  const tagCls=['t1','t2','t3','t4','t5'];
+  return`<div class="lc ${S.sel===loc.id?'sel':''}" data-lid="${loc.id}" role="button" tabindex="0">
+    ${near&&loc.d!==undefined?`<div class="lc-dst">${loc.d} ${t('km')}</div>`:''}
+    <div class="lc-top">
+      <div class="lci" style="background:${c.bg}">${c.e}</div>
+      <div>
+        <div class="lcn">${loc.name}</div>
+        <div class="lca">📍 ${loc.city} · ${loc.address}</div>
+      </div>
+    </div>
+    <div class="lc-tags">
+      ${loc.features.slice(0,4).map((f,i)=>`<span class="tag ${tagCls[i%5]}">${FEATS[f]?.e||''} ${fl(f)}</span>`).join('')}
+    </div>
+    ${st?`<div class="lc-ft"><div class="lc-rt"><span class="stars">${st}</span> ${loc.rating} (${loc.reviewCount})</div></div>`:''}
+  </div>`;
+}
+
+function renderMapOvrl(){
+  return`<div class="mg" style="position:absolute;bottom:26px;right:16px;z-index:500;padding:13px 15px">
+    <div style="font-size:.63rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:8px">${t('lgnd')}</div>
+    ${Object.entries(CATS).slice(0,6).map(([k,v])=>`<div style="display:flex;align-items:center;gap:7px;font-size:.73rem;color:var(--text2);margin-bottom:5px">
+      <div style="width:10px;height:10px;border-radius:50%;background:${v.c};flex-shrink:0"></div>${v[L_]||v.uz}
+    </div>`).join('')}
+  </div>
+  <div style="position:absolute;bottom:26px;left:16px;z-index:500">
+    <button class="fab" id="bfab">➕ ${t('addl')}</button>
+  </div>`;
+}
+
+function renderDP(){
+  const slot=document.getElementById('dp-slot');
+  if(!slot)return;
+  if(!S.detail){slot.innerHTML='';return}
+  const loc=DB.L().find(l=>l.id===S.sel);
+  if(!loc){slot.innerHTML='';return}
+  const c=CATS[loc.category]||CATS.other;
+  const rv=DB.R().filter(r=>r.locationId===loc.id);
+  const avg=rv.length?(rv.reduce((s,r)=>s+r.rating,0)/rv.length).toFixed(1):null;
+  const st=avg?'★'.repeat(Math.round(avg))+'☆'.repeat(5-Math.round(avg)):'☆☆☆☆☆';
+  slot.innerHTML=`<div class="dp">
+    <div class="dph">
+      <button class="dp-back" id="bdpb">← ${t('back')}</button>
+      <div class="dp-ir">
+        <div class="dp-ico" style="background:${c.bg}">${c.e}</div>
+        <div>
+          <div class="dp-ttl">${loc.name}</div>
+          <div class="dp-adr">📍 ${loc.address}, ${loc.city}</div>
+          <div class="dp-rr">
+            <span class="stars" style="font-size:13px">${st}</span>
+            <span style="font-size:.7rem;color:var(--text3)">${avg||'–'} · ${rv.length} ${t('revs').toLowerCase()}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="dpb">
+      <div class="sec"><div class="stt">${t('abt')}</div><div class="dpdesc">${loc.description}</div></div>
+      <div class="sec">
+        <div class="stt">${t('afeat')}</div>
+        <div class="achips">${loc.features.map(f=>`<div class="ach">${FEATS[f]?.e||'✓'} ${fl(f)}</div>`).join('')}</div>
+      </div>
+      <div class="sec">
+        <div class="stt">${t('revs')} (${rv.length})</div>
+        ${rv.length?rv.map(r=>`<div class="ri">
+          <div class="ri-top">
+            <div class="ri-ar">
+              <div class="av" style="width:25px;height:25px;font-size:.63rem">${r.author.charAt(0)}</div>
+              <div><div class="ri-auth">${r.author}</div>
+              <span class="stars" style="font-size:11px">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</span></div>
+            </div>
+            <div class="ri-dt">${r.createdAt}</div>
+          </div>
+          <div class="ri-txt">${r.text}</div>
+        </div>`).join(''):`<div style="font-size:.8rem;color:var(--text3);margin-bottom:9px">${t('norv')}</div>`}
+        <div style="margin-top:11px">
+          ${S.user?`
+            <div class="stt">${t('lr')}</div>
+            <div class="sp-row" id="spr">${[1,2,3,4,5].map(n=>`<span class="sp-s ${S.star>=n?'on':''}" data-sv="${n}">☆</span>`).join('')}</div>
+            <textarea class="rin" id="rtxt" placeholder="${t('rvph')}"></textarea>
+            <button class="btn gold sm" style="margin-top:8px" id="brvs">${t('srev')}</button>
+          `:`<div style="font-size:.8rem;color:var(--text3)">${t('lfor')} <a href="#" id="bdpl" style="color:var(--gold)">${t('lforL')}</a></div>`}
+        </div>
+      </div>
+      <div class="sec"><button class="btn ghost full" id="bdir">🗺️ ${t('omaps')}</button></div>
+    </div>
+  </div>`;
+  bindDP();
+}
+
+// ── ADMIN ─────────────────────────────────────────
+function renderAdmin(){
+  return`<div class="adm">
+    <div class="at">
+      <div class="ab">♿ ${t('app')} — ${t('atit')}</div>
+      <div class="sp"></div>
+      <button class="btn ghost sm" id="bcadm">${t('cadm')}</button>
+    </div>
+    <div class="al2">
+      <div class="an" id="an-nav">${renderANav()}</div>
+      <div class="am" id="an-main">${renderAPage()}</div>
+    </div>
+  </div>`;
+}
+function renderANav(){
+  const pd=DB.L().filter(l=>l.status==='pending').length;
+  return[
+    {id:'dashboard',e:'📊',l:t('dash')},
+    {id:'locations',e:'📍',l:t('locs'),b:pd||null},
+    {id:'users',e:'👤',l:t('usrs')},
+  ].map(n=>`<button class="ani ${S.atab===n.id?'on':''}" data-at="${n.id}">
+    ${n.e} ${n.l}${n.b?`<span class="anb">${n.b}</span>`:''}
+  </button>`).join('');
+}
+function renderAPage(){
+  if(S.atab==='dashboard')return renderDash();
+  if(S.atab==='locations')return renderALocs();
+  if(S.atab==='users')return renderAUsers();
+  return'';
+}
+function renderDash(){
+  const u=DB.U(),l=DB.L(),r=DB.R();
+  const ap=l.filter(x=>x.status==='approved').length,pd=l.filter(x=>x.status==='pending').length;
+  const st=[{e:'👤',v:u.filter(x=>x.role!=='admin').length,l:t('tu')},
+    {e:'📍',v:ap,l:t('al')},{e:'⏳',v:pd,l:t('pnd')},{e:'💬',v:r.length,l:t('tr')}];
+  const cities={};l.filter(x=>x.status==='approved').forEach(x=>{cities[x.city]=(cities[x.city]||0)+1});
+  return`<div class="apt">${t('dash')}</div>
+    <div class="sg">${st.map(s=>`<div class="sc"><div class="sico">${s.e}</div><div class="sv">${s.v}</div><div class="sl">${s.l}</div></div>`).join('')}</div>
+    <div class="tw" style="padding:18px">
+      <div style="font-size:.65rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin-bottom:12px">${t('lbcy')}</div>
+      ${Object.entries(cities).sort((a,b)=>b[1]-a[1]).map(([city,cnt])=>`<div class="cbar">
+        <div class="cbl"><span class="cbcity">${city}</span><span class="cbn">${cnt}</span></div>
+        <div class="cbbg"><div class="cbf" style="width:${Math.round(cnt/ap*100)}%"></div></div>
+      </div>`).join('')}
+    </div>
+    ${pd?`<div class="al al-i" style="margin-top:14px">⚠️ <strong>${pd}</strong> ${t('preview')}.
+      <button class="btn gold sm" style="margin-left:12px" id="bgopend">${t('rnow')}</button></div>`:''}`;
+}
+function renderALocs(){
+  const locs=DB.L(),pd=locs.filter(l=>l.status==='pending'),rest=locs.filter(l=>l.status!=='pending');
+  return`<div class="apt">${t('mlocs')}</div>
+    ${pd.length?`<div style="font-size:.83rem;font-weight:700;color:var(--amber);margin-bottom:9px">⏳ ${t('pending')} (${pd.length})</div>
+    <div class="tw" style="margin-bottom:20px">
+      <table class="tb"><thead><tr><th>${t('nm')}</th><th>${t('c2')}</th><th>${t('cty')}</th><th>${t('act')}</th></tr></thead>
+      <tbody>${pd.map(l=>`<tr>
+        <td><strong>${l.name}</strong><br><span style="font-size:.7rem;color:var(--text3)">${l.address}</span></td>
+        <td>${CATS[l.category]?.e} ${cl(l.category)}</td><td>${l.city}</td>
+        <td><div class="ta">
+          <button class="btn jade sm" data-a="approve" data-id="${l.id}">${t('appr')}</button>
+          <button class="btn ruby sm" data-a="reject" data-id="${l.id}">${t('rjct')}</button>
+        </div></td></tr>`).join('')}
+      </tbody></table></div>`:''}
+    <div style="font-size:.83rem;font-weight:700;color:var(--text2);margin-bottom:9px">${t('allL')} (${rest.length})</div>
+    <div class="tw"><table class="tb"><thead><tr>
+      <th>${t('nm')}</th><th>${t('c2')}</th><th>${t('cty')}</th><th>${t('stat')}</th><th></th>
+    </tr></thead><tbody>
+      ${rest.map(l=>`<tr>
+        <td><strong>${l.name}</strong></td>
+        <td>${CATS[l.category]?.e} ${cl(l.category)}</td>
+        <td>${l.city}</td>
+        <td><span class="bs bs-${l.status==='approved'?'appr':l.status==='rejected'?'reje':'pend'}">${l.status}</span></td>
+        <td><button class="btn ruby sm" data-a="delete" data-id="${l.id}">${t('del')}</button></td>
+      </tr>`).join('')}
+    </tbody></table></div>`;
+}
+function renderAUsers(){
+  const users=DB.U().filter(u=>u.role!=='admin'),locs=DB.L();
+  return`<div class="apt">${t('musr')}</div>
+    <div class="tw"><table class="tb"><thead><tr>
+      <th>${t('n2')}</th><th>${t('eml')}</th><th>${t('joind')}</th><th>${t('subs')}</th><th>${t('stat')}</th><th></th>
+    </tr></thead><tbody>
+      ${users.map(u=>{
+        const sb=locs.filter(l=>l.submittedBy===u.id).length;
+        return`<tr>
+          <td><div style="display:flex;align-items:center;gap:7px"><div class="av" style="width:25px;height:25px;font-size:.63rem">${u.avatar}</div>${u.name}</div></td>
+          <td>${u.email}</td><td>${u.createdAt}</td><td>${sb}</td>
+          <td><span class="bs ${u.blocked?'bs-reje':'bs-appr'}">${u.blocked?t('blkd'):t('actv')}</span></td>
+          <td><button class="btn ghost sm" data-a="${u.blocked?'unblock':'block'}" data-uid="${u.id}">${u.blocked?t('ublk'):t('blk')}</button></td>
+        </tr>`;
+      }).join('')}
+    </tbody></table></div>`;
+}
+
+// ── MODALS ────────────────────────────────────────
+function openMod(tp){
+  closeMod();
+  const el=document.createElement('div');el.id='mod-r';
+  if(tp==='login')el.innerHTML=mLogin();
+  else if(tp==='reg')el.innerHTML=mReg();
+  else if(tp==='adm')el.innerHTML=mAdm();
+  document.getElementById('app').appendChild(el);
+  bindMod(tp);
+}
+function closeMod(){const el=document.getElementById('mod-r');if(el)el.remove()}
+function mErr(msg){const el=document.getElementById('m-err');if(el){el.style.display='block';el.textContent=msg}}
+function mLogin(){return`<div class="ov" id="mo">
+  <div class="modal">
+    <div class="mh"><div class="mt">${t('lttl')}</div><button class="mc" id="bmc">×</button></div>
+    <div class="mb">
+      <div id="m-err" class="al al-e" style="display:none"></div>
+      <div class="fg"><label class="fl">${t('eml')}</label><input class="fi" type="email" id="me" placeholder="${t('emlph')}" autocomplete="email"/></div>
+      <div class="fg"><label class="fl">${t('pwd')}</label><input class="fi" type="password" id="mp" placeholder="${t('pwdph')}" autocomplete="current-password"/></div>
+      <button class="btn gold full" id="bdol">${t('dologin')}</button>
+      <div class="divt">${t('nacc')}</div>
+      <button class="btn ghost full" id="bswr">${t('creacc')}</button>
+      <div class="al al-i" style="margin-top:12px;font-size:.73rem">
+        <strong>${t('demo')}</strong><br>User: demo@mail.com / demo123<br>Admin: admin@intensivemap.uz / admin123
+      </div>
+    </div>
+  </div></div>`}
+function mReg(){return`<div class="ov" id="mo">
+  <div class="modal">
+    <div class="mh"><div class="mt">${t('rttl')}</div><button class="mc" id="bmc">×</button></div>
+    <div class="mb">
+      <div id="m-err" class="al al-e" style="display:none"></div>
+      <div class="fg"><label class="fl">${t('fn')} <span class="req">*</span></label><input class="fi" type="text" id="mn" placeholder="${t('fnph')}" autocomplete="name"/></div>
+      <div class="fg"><label class="fl">${t('eml')} <span class="req">*</span></label><input class="fi" type="email" id="me" placeholder="${t('emlph')}" autocomplete="email"/></div>
+      <div class="fg"><label class="fl">${t('pwd')} <span class="req">*</span></label><input class="fi" type="password" id="mp" placeholder="${t('pwdph')}" autocomplete="new-password"/></div>
+      <button class="btn gold full" id="bdor">${t('doreg')}</button>
+      <div class="divt">${t('hacc')}</div>
+      <button class="btn ghost full" id="bswl">${t('gosign')}</button>
+    </div>
+  </div></div>`}
+function mAdm(){return`<div class="ov" id="mo">
+  <div class="modal">
+    <div class="mh"><div class="mt">${t('aacc')}</div><button class="mc" id="bmc">×</button></div>
+    <div class="mb">
+      <div id="m-err" class="al al-e" style="display:none"></div>
+      <div class="fg"><label class="fl">${t('aeml')}</label><input class="fi" type="email" id="me" placeholder="admin@intensivemap.uz"/></div>
+      <div class="fg"><label class="fl">${t('pwd')}</label><input class="fi" type="password" id="mp" placeholder="${t('pwdph')}"/></div>
+      <button class="btn gold full" id="bdoa">${t('agrant')}</button>
+    </div>
+  </div></div>`}
+
+function renderUM(){
+  const ex=document.getElementById('um-r');if(ex)ex.remove();
+  if(!S.um||!S.user)return;
+  const el=document.createElement('div');el.id='um-r';
+  el.innerHTML=`<div class="um">
+    <div class="umh">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="av">${S.user.avatar}</div>
+        <div><div class="umn">${S.user.name}</div><div class="ume">${S.user.email}</div></div>
+      </div>
+    </div>
+    ${S.user.role==='admin'?`<button class="umi" id="buma">🛡️ ${t('admp')}</button>`:''}
+    <button class="umi" id="bums">📋 ${t('mysub')}</button>
+    <button class="umi dng" id="bumo">↩ ${t('si')}</button>
+  </div>`;
+  document.getElementById('app').appendChild(el);
+  bindUM();
+}
+
+// ── BIND ─────────────────────────────────────────
+function bindAll(){
+  on('#qi','input',e=>{S.query=e.target.value;plotMarkers();renderSB()});
+  on('#bgeo','click',geoLocate);
+  on('#bsi','click',()=>openMod('login'));
+  on('#breg','click',()=>openMod('reg'));
+  on('#badm','click',()=>{S.admin=true;renderApp()});
+  on('#bum','click',e=>{e.stopPropagation();S.um=!S.um;renderUM()});
+  on('#bfab','click',()=>{
+    if(!S.user){openMod('login');return}
+    S.tab='submit';S.pLoc={features:[]};renderSB();toast(t('pinmap'),'inf');
+  });
+  document.querySelectorAll('[data-lng]').forEach(el=>el.addEventListener('click',()=>{
+    L_=el.dataset.lng;localStorage.setItem('im_l',L_);renderApp();
+  }));
+  document.addEventListener('click',()=>{if(S.um){S.um=false;renderUM()}},{once:true});
+  bindSB();
+}
+function bindSB(){
+  document.querySelectorAll('[data-tab]').forEach(el=>el.addEventListener('click',()=>{
+    const tb=el.dataset.tab;
+    if(tb==='submit'&&!S.user){openMod('login');return}
+    S.tab=tb;if(tb==='submit')S.pLoc={features:[]};renderSB();
+  }));
+  document.querySelectorAll('[data-fi]').forEach(el=>el.addEventListener('click',e=>{
+    e.stopPropagation();const f=el.dataset.fi,i=S.filters.indexOf(f);
+    if(i>-1)S.filters.splice(i,1);else S.filters.push(f);plotMarkers();renderSB();
+  }));
+  on('#bclr','click',()=>{S.filters=[];plotMarkers();renderSB()});
+  document.querySelectorAll('[data-lid]').forEach(el=>el.addEventListener('click',()=>selLoc(el.dataset.lid)));
+  on('#bgeo2','click',geoLocate);
+  on('#bsi2','click',()=>openMod('login'));
+  on('#breg2','click',()=>openMod('reg'));
+  on('#bsub','click',()=>{
+    const nm=gv('f-name'),cat=gv('f-cat'),adr=gv('f-adr'),cty=gv('f-cty'),
+      dsc=gv('f-dsc'),lat=parseFloat(gv('f-lat')),lng=parseFloat(gv('f-lng'));
+    const feats=[...document.querySelectorAll('.cbi.on')].map(e=>e.dataset.feat);
+    if(!nm||!cat||!adr||!cty||!dsc){toast(t('fa'),'err');return}
+    if(!lat||!lng){toast(t('sc'),'err');return}
+    const locs=DB.L();
+    locs.push({id:'l_'+Date.now(),name:nm,category:cat,address:adr,city:cty,description:dsc,
+      lat,lng,features:feats,status:'pending',submittedBy:S.user.id,
+      createdAt:new Date().toISOString().split('T')[0],rating:0,reviewCount:0});
+    DB.sL(locs);
+    if(S.pMark&&S.map){S.map.removeLayer(S.pMark);S.pMark=null}
+    S.pLoc=null;S.tab='locations';toast(t('subOk'),'ok',4000);renderSB();plotMarkers();
+  });
+  document.querySelectorAll('.cbi[data-feat]').forEach(el=>el.addEventListener('click',e=>{
+    e.stopPropagation();el.classList.toggle('on');
+  }));
+}
+function bindDP(){
+  on('#bdpb','click',()=>{S.detail=false;S.sel=null;S.star=0;renderDP();renderSB()});
+  on('#bdpl','click',e=>{e.preventDefault();openMod('login')});
+  on('#bdir','click',()=>{const l=DB.L().find(x=>x.id===S.sel);if(l)window.open(`https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}`,'_blank')});
+  document.querySelectorAll('.sp-s').forEach(el=>el.addEventListener('click',()=>{
+    S.star=parseInt(el.dataset.sv);
+    document.querySelectorAll('.sp-s').forEach((s,i)=>{
+      s.classList.toggle('on',i<S.star);s.textContent=i<S.star?'★':'☆';
+    });
+  }));
+  on('#brvs','click',()=>{
+    const txt=document.getElementById('rtxt')?.value.trim();
+    if(!S.star){toast(t('nostar'),'err');return}
+    if(!txt){toast(t('notxt'),'err');return}
+    const rv=DB.R();
+    rv.push({id:'r_'+Date.now(),locationId:S.sel,userId:S.user.id,author:S.user.name,
+      text:txt,rating:S.star,createdAt:new Date().toISOString().split('T')[0]});
+    DB.sR(rv);
+    const locs=DB.L(),ix=locs.findIndex(l=>l.id===S.sel);
+    if(ix>-1){const lr=rv.filter(r=>r.locationId===S.sel);
+      locs[ix].rating=parseFloat((lr.reduce((s,r)=>s+r.rating,0)/lr.length).toFixed(1));
+      locs[ix].reviewCount=lr.length;DB.sL(locs)}
+    S.star=0;toast(t('rvok'),'ok');renderDP();
+  });
+}
+function bindMod(tp){
+  on('#mo','click',e=>{if(e.target.id==='mo')closeMod()});
+  on('#bmc','click',closeMod);
+  if(tp==='login'){
+    on('#bdol','click',()=>{
+      const e=gv('me'),p=gv('mp');if(!e||!p){mErr(t('fff'));return}
+      const r=DB.login(e,p);
+      if(!r){mErr(t('badc'));return}if(r.error==='blocked'){mErr(t('blck'));return}
+      S.user=r;closeMod();toast(`${t('wlc')}, ${r.name}!`,'ok');renderApp();
+    });
+    on('#mp','keydown',e=>{if(e.key==='Enter')document.getElementById('bdol')?.click()});
+    on('#bswr','click',()=>openMod('reg'));
+  }
+  if(tp==='reg'){
+    on('#bdor','click',()=>{
+      const nm=gv('mn'),em=gv('me'),pw=gv('mp');if(!nm||!em||!pw){mErr(t('fff'));return}
+      if(pw.length<6){mErr(t('pwmin'));return}
+      const r=DB.reg(nm,em,pw);if(r.error==='exists'){mErr(t('eex'));return}
+      const u=DB.login(em,pw);S.user=u;closeMod();toast(`${t('accC')} ${nm}!`,'ok');renderApp();
+    });
+    on('#bswl','click',()=>openMod('login'));
+  }
+  if(tp==='adm'){
+    on('#bdoa','click',()=>{
+      const e=gv('me'),p=gv('mp');const r=DB.login(e,p);
+      if(!r||r.role!=='admin'){mErr(t('abdc'));return}
+      S.user=r;S.admin=true;closeMod();toast(t('admp'),'ok');renderApp();
+    });
+  }
+}
+function bindUM(){
+  on('#bumo','click',()=>{
+    DB.logout();S.user=null;S.um=false;
+    document.getElementById('um-r')?.remove();
+    toast(t('sout'),'inf');renderApp();
+  });
+  on('#buma','click',()=>{S.um=false;S.admin=true;renderApp()});
+  on('#bums','click',()=>{
+    const n=DB.L().filter(l=>l.submittedBy===S.user.id).length;
+    toast(`${n} ${t('mysub')}`,'inf');S.um=false;renderUM();
+  });
+}
+function bindAdmin(){
+  on('#bcadm','click',()=>{S.admin=false;renderApp()});
+  document.querySelectorAll('[data-at]').forEach(el=>el.addEventListener('click',()=>{
+    S.atab=el.dataset.at;
+    const nav=document.getElementById('an-nav');if(nav)nav.innerHTML=renderANav();
+    const main=document.getElementById('an-main');if(main)main.innerHTML=renderAPage();
+    bindAdmActs();
+    document.querySelectorAll('[data-at]').forEach(b=>b.classList.toggle('on',b.dataset.at===S.atab));
+  }));
+  on('#bgopend','click',()=>{
+    S.atab='locations';
+    const nav=document.getElementById('an-nav');if(nav)nav.innerHTML=renderANav();
+    const main=document.getElementById('an-main');if(main)main.innerHTML=renderAPage();
+    bindAdmActs();
+  });
+  bindAdmActs();
+}
+function bindAdmActs(){
+  document.querySelectorAll('[data-a]').forEach(el=>el.addEventListener('click',e=>{
+    e.stopPropagation();
+    const a=el.dataset.a,id=el.dataset.id,uid=el.dataset.uid;
+    if(a==='approve'){const l=DB.L(),i=l.findIndex(x=>x.id===id);if(i>-1){l[i].status='approved';DB.sL(l)}toast(t('lappr'),'ok')}
+    else if(a==='reject'){const l=DB.L(),i=l.findIndex(x=>x.id===id);if(i>-1){l[i].status='rejected';DB.sL(l)}toast(t('lrjct'),'inf')}
+    else if(a==='delete'){if(!confirm(t('delconf')))return;DB.sL(DB.L().filter(x=>x.id!==id));toast(t('ldel'),'inf')}
+    else if(a==='block'){const u=DB.U(),i=u.findIndex(x=>x.id===uid);if(i>-1){u[i].blocked=true;DB.sU(u)}toast(t('bld'),'inf')}
+    else if(a==='unblock'){const u=DB.U(),i=u.findIndex(x=>x.id===uid);if(i>-1){u[i].blocked=false;DB.sU(u)}toast(t('ublkd'),'ok')}
+    plotMarkers();
+    const nav=document.getElementById('an-nav');if(nav)nav.innerHTML=renderANav();
+    const main=document.getElementById('an-main');if(main)main.innerHTML=renderAPage();
+    bindAdmActs();
+  }));
+}
+
+function on(sel,ev,fn){const el=document.querySelector(sel);if(el)el.addEventListener(ev,fn)}
+function gv(id){const el=document.getElementById(id);return el?el.value.trim():''}
+
+// ── BOOT ─────────────────────────────────────────
+DB.init();S.user=DB.cu();
+renderApp();
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeMod();if(S.admin){S.admin=false;renderApp()}}
+});
+// Bind admin after each full render
+const _rA=renderApp;
+window.renderApp=function(){_rA();if(S.admin)setTimeout(bindAdmin,60)};
+renderApp();
+</script>
+</body>
+</html>
